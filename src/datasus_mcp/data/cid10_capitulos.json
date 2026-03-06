@@ -1,0 +1,134 @@
+[
+  {
+    "chapter": "1",
+    "start": "A00",
+    "end": "B99",
+    "description": "Capítulo I - Algumas doenças infecciosas e parasitárias"
+  },
+  {
+    "chapter": "2",
+    "start": "C00",
+    "end": "D48",
+    "description": "Capítulo II - Neoplasias [tumores]"
+  },
+  {
+    "chapter": "3",
+    "start": "D50",
+    "end": "D89",
+    "description": "Capítulo III  - Doenças do sangue e dos órgãos hematopoéticos e alguns transtornos imunitários"
+  },
+  {
+    "chapter": "4",
+    "start": "E00",
+    "end": "E90",
+    "description": "Capítulo IV - Doenças endócrinas, nutricionais e metabólicas"
+  },
+  {
+    "chapter": "5",
+    "start": "F00",
+    "end": "F99",
+    "description": "Capítulo V - Transtornos mentais e comportamentais"
+  },
+  {
+    "chapter": "6",
+    "start": "G00",
+    "end": "G99",
+    "description": "Capítulo VI - Doenças do sistema nervoso"
+  },
+  {
+    "chapter": "7",
+    "start": "H00",
+    "end": "H59",
+    "description": "Capítulo VII - Doenças do olho e anexos"
+  },
+  {
+    "chapter": "8",
+    "start": "H60",
+    "end": "H95",
+    "description": "Capítulo VIII - Doenças do ouvido e da apófise mastóide"
+  },
+  {
+    "chapter": "9",
+    "start": "I00",
+    "end": "I99",
+    "description": "Capítulo IX - Doenças do aparelho circulatório"
+  },
+  {
+    "chapter": "10",
+    "start": "J00",
+    "end": "J99",
+    "description": "Capítulo X - Doenças do aparelho respiratório"
+  },
+  {
+    "chapter": "11",
+    "start": "K00",
+    "end": "K93",
+    "description": "Capítulo XI - Doenças do aparelho digestivo"
+  },
+  {
+    "chapter": "12",
+    "start": "L00",
+    "end": "L99",
+    "description": "Capítulo XII - Doenças da pele e do tecido subcutâneo"
+  },
+  {
+    "chapter": "13",
+    "start": "M00",
+    "end": "M99",
+    "description": "Capítulo XIII - Doenças do sistema osteomuscular e do tecido conjuntivo"
+  },
+  {
+    "chapter": "14",
+    "start": "N00",
+    "end": "N99",
+    "description": "Capítulo XIV - Doenças do aparelho geniturinário"
+  },
+  {
+    "chapter": "15",
+    "start": "O00",
+    "end": "O99",
+    "description": "Capítulo XV - Gravidez, parto e puerpério"
+  },
+  {
+    "chapter": "16",
+    "start": "P00",
+    "end": "P96",
+    "description": "Capítulo XVI - Algumas afecções originadas no período perinatal"
+  },
+  {
+    "chapter": "17",
+    "start": "Q00",
+    "end": "Q99",
+    "description": "Capítulo XVII - Malformações congênitas, deformidades e anomalias cromossômicas"
+  },
+  {
+    "chapter": "18",
+    "start": "R00",
+    "end": "R99",
+    "description": "Capítulo XVIII - Sintomas, sinais e achados anormais de exames clínicos e de laboratório, não classificados em outra parte"
+  },
+  {
+    "chapter": "19",
+    "start": "S00",
+    "end": "T98",
+    "description": "Capítulo XIX - Lesões, envenenamento e algumas outras conseqüências de causas externas"
+  },
+  {
+    "chapter": "20",
+    "start": "V01",
+    "end": "Y98",
+    "description": "Capítulo XX - Causas externas de morbidade e de mortalidade"
+  },
+  {
+    "chapter": "21",
+    "start": "Z00",
+    "end": "Z99",
+    "description": "Capítulo XXI - Fatores que influenciam o estado de saúde e o contato com os serviços de saúde"
+  },
+  {
+    "chapter": "22",
+    "start": "U04",
+    "end": "U99",
+    "description": "Capítulo XXII - Códigos para propósitos especiais"
+  }
+]
