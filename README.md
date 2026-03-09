@@ -8,7 +8,7 @@ MCP server that gives AI assistants access to Brazilian public health data (DATA
 
 ```bash
 # Clone and install in development mode
-git clone <repo-url>
+git clone git@github.com:gsampaio-rh/datasus-mcp.git
 cd datasus-mcp
 pip install -e ".[dev]"
 ```

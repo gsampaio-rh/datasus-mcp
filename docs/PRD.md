@@ -1,6 +1,6 @@
 # DATASUS MCP Server — Product Requirements Document
 
-> **Status:** Draft
+> **Status:** Implemented (v0.1.0)
 > **Last updated:** 2026-03-06
 > **Author:** Gabriel Sampaio
 
@@ -70,7 +70,7 @@ Python is the right choice for this project because:
 │         │ MCP Client│          │
 │         └─────┬─────┘          │
 └───────────────┼────────────────┘
-                │ stdio (JSON-RPC)
+                │ stdio / HTTP (JSON-RPC)
 ┌───────────────▼────────────────┐
 │      DATASUS MCP Server        │
 │                                │
@@ -110,12 +110,15 @@ datasus-mcp/
 │       │   ├── datasus_client.py  # PySUS wrapper / FTP access
 │       │   ├── cache.py           # Local file/data cache
 │       │   └── dictionaries.py    # ICD-10, IBGE, code lookups
+│       ├── data/                  # Bundled reference data (JSON)
 │       ├── tools/
 │       │   ├── __init__.py
 │       │   ├── mortality.py       # SIM query tools
 │       │   ├── births.py          # SINASC query tools
 │       │   ├── hospitalizations.py # SIH query tools
 │       │   ├── diseases.py        # SINAN query tools
+│       │   ├── vaccinations.py    # SI-PNI query tools
+│       │   ├── comparisons.py     # Cross-system comparison tools
 │       │   ├── facilities.py      # CNES query tools
 │       │   └── lookups.py         # ICD-10, municipality lookups
 │       ├── resources/
@@ -127,11 +130,10 @@ datasus-mcp/
 ├── tests/
 │   ├── unit/
 │   ├── integration/
-│   └── fixtures/
+│   └── evals/
 ├── docs/
 │   ├── RESEARCH.md
-│   ├── PRD.md
-│   └── PROJECT_CHECKLIST.md
+│   └── PRD.md
 ├── pyproject.toml
 └── README.md
 ```
@@ -183,11 +185,11 @@ Resources provide static reference data that enriches the AI's context.
 
 | Resource | URI Pattern | Description |
 |----------|------------|-------------|
-| System schemas | `datasus://systems/{system}/schema` | Variable names, types, descriptions for each system |
+| System schemas | `datasus://systems/{system}/schema` | Variable names, types, descriptions (SIM, SINASC, SIH, CNES, SINAN, SI-PNI) |
 | ICD-10 chapters | `datasus://references/icd10/chapters` | ICD-10 chapter listing with code ranges |
 | Brazilian states | `datasus://references/states` | State names, abbreviations (UF), IBGE codes |
-| Municipalities | `datasus://references/municipalities/{uf}` | Municipality list for a given state |
 | Data coverage | `datasus://systems/{system}/coverage` | Available years and states per system |
+| Systems overview | `datasus://references/systems` | All 8 DATASUS systems with metadata |
 
 ### 6.3 Prompts
 
@@ -195,65 +197,34 @@ Prompts guide the AI toward effective analysis patterns.
 
 | Prompt | Description | Arguments |
 |--------|-------------|-----------|
-| `epidemiological_analysis` | Step-by-step epidemiological analysis workflow | `topic`, `region?`, `period?` |
-| `mortality_report` | Generate a structured mortality report | `state`, `year` |
-| `regional_comparison` | Compare health indicators across regions | `indicator`, `regions[]` |
+| `epidemiological_analysis` | General epidemiological analysis workflow | `topic`, `region?`, `period?` |
+| `mortality_investigation` | Mortality pattern investigation using SIM | `region?`, `period?` |
+| `maternal_health_analysis` | Maternal and neonatal health analysis | `region?`, `period?` |
+| `hospital_utilization_analysis` | Hospital utilization and cost analysis | `region?`, `period?` |
+| `facility_assessment` | Health facility infrastructure assessment | `region?`, `period?` |
+| `disease_surveillance` | Disease surveillance analysis using SINAN | `region?`, `period?` |
+| `vaccination_coverage` | Vaccination coverage analysis using SI-PNI | `region?`, `period?` |
+| `regional_comparison` | Multi-state health indicator comparison | `indicator?`, `period?` |
 
 ## 7. Sprint Plan
 
-### Sprint 0 — Foundation (Week 1)
+All sprints have been completed. 240 tests passing across unit, integration, and eval layers.
 
-**Goal:** Project scaffolding, dev environment, and a working MCP server that responds to `tools/list`.
+### Sprint 0 — Foundation ✓
 
-- [ ] Initialize Python project with `pyproject.toml` (dependencies: `mcp`, `pysus`, `pandas`, `zod` equivalent)
-- [ ] Set up project structure (src, tests, docs)
-- [ ] Create minimal MCP server (`server.py`) with stdio transport
-- [ ] Register one placeholder tool (`list_available_data`) that returns hardcoded data
-- [ ] Verify the server works with MCP Inspector
-- [ ] Set up testing framework (pytest)
-- [ ] Write README with setup and usage instructions
+Project scaffolding, MCP server with `list_available_data`, domain models, test framework, README.
 
-**Definition of Done:** `python -m datasus_mcp` starts a working MCP server. MCP Inspector can connect, list tools, and call `list_available_data`.
+### Sprint 1 — Core Data Access (SIM + SINASC) ✓
 
-### Sprint 1 — Core Data Access (Weeks 2-3)
+Real data access via PySUS, parquet caching, ICD-10/IBGE dictionaries (14K+ and 5,570 entries), `query_mortality`, `query_births`, `lookup_icd10`, `lookup_municipality`, system schema resources.
 
-**Goal:** Real data access for SIM (mortality) and SINASC (births) with human-readable output.
+### Sprint 2 — Hospitalizations & Facilities (SIH + CNES) ✓
 
-- [ ] Implement `datasus_client.py` — PySUS wrapper for downloading and loading data
-- [ ] Implement local file cache (avoid re-downloading)
-- [ ] Implement `dictionaries.py` — ICD-10 and IBGE code lookups
-- [ ] Implement `query_mortality` tool with real data
-- [ ] Implement `query_births` tool with real data
-- [ ] Implement `lookup_icd10` and `lookup_municipality` tools
-- [ ] Implement system schema resources
-- [ ] Add unit tests for domain logic (aggregation, formatting)
-- [ ] Add integration tests (with cached test fixtures)
+`query_hospitalizations` with costs/stay, `search_facilities` with type distribution, SIH/CNES schemas, 5 prompt templates, hardened error handling.
 
-**Definition of Done:** A user can connect Claude/Cursor to the server and ask "What were the top 10 causes of death in São Paulo in 2022?" and get a correct, labeled answer.
+### Sprint 3 — Full Coverage & Polish ✓
 
-### Sprint 2 — Hospitalizations & Facilities (Weeks 4-5)
-
-**Goal:** Add SIH (hospitalizations) and CNES (facility registry).
-
-- [ ] Implement `query_hospitalizations` tool
-- [ ] Implement `search_facilities` tool
-- [ ] Add schema resources for SIH and CNES
-- [ ] Implement prompt templates (epidemiological analysis, mortality report)
-- [ ] Performance optimization — caching, lazy loading
-- [ ] Error handling hardening
-
-**Definition of Done:** Users can query hospitalizations by diagnosis and search for health facilities by location/type.
-
-### Sprint 3 — Full Coverage & Polish (Weeks 6-7)
-
-**Goal:** SINAN, SI-PNI, cross-system comparisons, production readiness.
-
-- [ ] Implement `query_diseases` tool (SINAN)
-- [ ] Implement `query_vaccinations` tool (SI-PNI)
-- [ ] Implement `compare_indicators` tool
-- [ ] Add Streamable HTTP transport option
-- [ ] Documentation and usage examples
-- [ ] Package for distribution (PyPI)
+`query_diseases` (SINAN — 7 disease groups), `query_vaccinations` (SI-PNI), `compare_indicators` (cross-state), Streamable HTTP transport, SINAN/SI-PNI schemas, 3 more prompt templates, PyPI packaging.
 
 ## 8. Data Flow
 
@@ -357,12 +328,4 @@ Configuration via environment variables and/or a config file at `~/.datasus-mcp/
 
 ## 14. Future Considerations
 
-Items explicitly out of scope for the initial release, captured for future sprints:
-
-- **Streamable HTTP transport** — Enable remote deployment (cloud-hosted server)
-- **OpenDataSUS API integration** — Complement FTP access with REST API where available
-- **Data visualization** — Return chart-ready data structures or embedded images
-- **Multi-language support** — Portuguese and English labels (currently Portuguese-first)
-- **Incremental data updates** — Download only new files since last sync
-- **Docker packaging** — Containerized deployment with pre-loaded cache
-- **Community data dictionaries** — Crowdsourced improvements to code-to-label mappings
+See [FUTURE_WORK.md](FUTURE_WORK.md) for the prioritized backlog.
