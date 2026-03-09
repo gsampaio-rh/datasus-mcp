@@ -29,6 +29,13 @@ _PYSUS_GROUP_MAP: dict[str, dict[str, str]] = {
     "SIM": {"DO": "CID10", "DOEXT": "CID10", "DOFET": "CID10",
             "DOINF": "CID10", "DOMAT": "CID10"},
     "SINASC": {"DN": "DN"},
+    "SIH": {"RD": "RD", "RJ": "RJ", "SP": "SP"},
+    "CNES": {"ST": "ST", "PF": "PF", "EP": "EP", "LT": "LT", "SR": "SR"},
+    "SINAN": {
+        "DENG": "DENG", "CHIK": "CHIK", "ZIKA": "ZIKA",
+        "MALA": "MALA", "TUBE": "TUBE", "HANS": "HANS", "ANIM": "ANIM",
+    },
+    "SI-PNI": {"CPNI": "CPNI"},
 }
 
 
@@ -68,6 +75,15 @@ def _get_pysus_db(system: str):
     elif system == "CNES":
         from pysus.ftp.databases.cnes import CNES
         return CNES().load()
+    elif system == "SI-PNI":
+        try:
+            from pysus.ftp.databases.pni import PNI
+            return PNI().load()
+        except ImportError:
+            raise ValueError(
+                "PySUS does not support SI-PNI in this version. "
+                "Update PySUS or use TabNet for vaccination data."
+            )
     else:
         raise ValueError(
             f"PySUS adapter not implemented for '{system}'"
@@ -164,11 +180,24 @@ class DatasusClient:
         return results
 
     def download_data(
-        self, system: str, state: str, year: int
+        self,
+        system: str,
+        state: str,
+        year: int,
+        group: str | None = None,
     ) -> pd.DataFrame:
         """Download DATASUS data and return a DataFrame.
 
         Uses parquet cache to avoid repeated downloads.
+        Raises FileNotFoundError if no data is available,
+        or ConnectionError if FTP is unreachable.
+
+        Args:
+            system: DATASUS system name.
+            state: 2-letter UF code.
+            year: Year of data.
+            group: Optional group code (required for SINAN
+                   to select disease, e.g. "DENG").
         """
         import pandas as pd
 
@@ -176,31 +205,61 @@ class DatasusClient:
         state = validate_state(state)
         validate_year(year, system)
 
-        cached = get_cached_dataframe(system, state, year)
+        cache_key_suffix = f"_{group}" if group else ""
+        cached = get_cached_dataframe(
+            f"{system}{cache_key_suffix}", state, year
+        )
         if cached is not None:
             return cached
 
-        db = _get_pysus_db(system)
+        try:
+            db = _get_pysus_db(system)
+        except Exception as exc:
+            raise ConnectionError(
+                f"Could not connect to DATASUS FTP for {system}. "
+                f"Check your internet connection. Details: {exc}"
+            ) from exc
+
         info = SYSTEMS[system]
+        selected_group = group if group else next(iter(info.groups))
+        pysus_group = _resolve_pysus_group(system, selected_group)
 
-        # Use first group that has data in PySUS
-        first_group = next(iter(info.groups))
-        pysus_group = _resolve_pysus_group(system, first_group)
+        try:
+            files = db.get_files(pysus_group, uf=state, year=year)
+        except Exception as exc:
+            raise ConnectionError(
+                f"Error listing files from DATASUS for "
+                f"{system}/{state}/{year}: {exc}"
+            ) from exc
 
-        files = db.get_files(pysus_group, uf=state, year=year)
         if not files:
             raise FileNotFoundError(
-                f"No files found for {system}/{state}/{year}"
+                f"No data files found for {system} in {state}, "
+                f"{year}. The data may not yet be available."
             )
 
         dfs: list[pd.DataFrame] = []
         for f in files:
-            parquet = f.download()
-            df = parquet.to_dataframe()
-            dfs.append(df)
+            try:
+                parquet = f.download()
+                df = parquet.to_dataframe()
+                dfs.append(df)
+            except Exception as exc:
+                logger.warning(
+                    "Failed to download %s: %s", f, exc
+                )
+                continue
 
-        combined = pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
-        cache_dataframe(combined, system, state, year)
+        if not dfs:
+            raise ConnectionError(
+                f"Downloaded 0 of {len(files)} files for "
+                f"{system}/{state}/{year}. FTP may be unavailable."
+            )
+
+        combined = pd.concat(dfs, ignore_index=True)
+        cache_dataframe(
+            combined, f"{system}{cache_key_suffix}", state, year
+        )
         return combined
 
     def get_coverage(self, system: str) -> DataCoverage:

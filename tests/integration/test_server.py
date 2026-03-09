@@ -21,8 +21,13 @@ class TestServerToolDiscovery:
         assert "list_available_data" in tool_names
         assert "query_mortality" in tool_names
         assert "query_births" in tool_names
+        assert "query_hospitalizations" in tool_names
+        assert "search_facilities" in tool_names
         assert "lookup_icd10" in tool_names
         assert "lookup_municipality" in tool_names
+        assert "query_diseases" in tool_names
+        assert "query_vaccinations" in tool_names
+        assert "compare_indicators" in tool_names
 
     @pytest.mark.asyncio
     async def test_list_available_data_schema(self):
@@ -79,13 +84,37 @@ class TestServerPromptDiscovery:
     """Verify the server exposes prompts correctly."""
 
     @pytest.mark.asyncio
-    async def test_server_has_prompts(self):
+    async def test_server_has_all_prompts(self):
         prompts = await mcp.list_prompts()
         prompt_names = [p.name for p in prompts]
         assert "epidemiological_analysis" in prompt_names
+        assert "mortality_investigation" in prompt_names
+        assert "maternal_health_analysis" in prompt_names
+        assert "hospital_utilization_analysis" in prompt_names
+        assert "facility_assessment" in prompt_names
+        assert "disease_surveillance" in prompt_names
+        assert "vaccination_coverage" in prompt_names
+        assert "regional_comparison" in prompt_names
 
     @pytest.mark.asyncio
     async def test_prompt_has_description(self):
         prompts = await mcp.list_prompts()
         prompt = next(p for p in prompts if p.name == "epidemiological_analysis")
         assert prompt.description
+
+    @pytest.mark.asyncio
+    async def test_all_prompts_return_content(self):
+        prompt_args: dict[str, dict] = {
+            "epidemiological_analysis": {"topic": "test"},
+            "mortality_investigation": {},
+            "maternal_health_analysis": {},
+            "hospital_utilization_analysis": {},
+            "facility_assessment": {},
+            "disease_surveillance": {},
+            "vaccination_coverage": {},
+            "regional_comparison": {},
+        }
+        for name, args in prompt_args.items():
+            result = await mcp.get_prompt(name, args)
+            assert result.messages, f"Prompt '{name}' returned no messages"
+            assert len(result.messages) > 0

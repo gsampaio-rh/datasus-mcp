@@ -147,3 +147,144 @@ class TestResourceContentFormat:
 
         for system_name in ["SIM", "SINASC", "SIH", "SIA", "SINAN", "CNES", "SI-PNI", "SISAB"]:
             assert system_name in content, f"Systems resource missing {system_name}"
+
+
+class TestSchemaResourceFormat:
+    """Verify schema resources return correct content."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_sih_schema_available(self):
+        results = await mcp.read_resource("datasus://systems/SIH/schema")
+        content = results[0].content if hasattr(results[0], "content") else str(results[0])
+        assert "DIAG_PRINC" in content
+        assert "VAL_TOT" in content
+        assert "DIAS_PERM" in content
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_cnes_schema_available(self):
+        results = await mcp.read_resource("datasus://systems/CNES/schema")
+        content = results[0].content if hasattr(results[0], "content") else str(results[0])
+        assert "CNES" in content
+        assert "TP_UNID" in content
+        assert "FANTASIA" in content
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_sinan_schema_available(self):
+        results = await mcp.read_resource("datasus://systems/SINAN/schema")
+        content = (
+            results[0].content
+            if hasattr(results[0], "content")
+            else str(results[0])
+        )
+        assert "CLASSI_FIN" in content
+        assert "EVOLUCAO" in content
+        assert "CS_SEXO" in content
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_sipni_schema_available(self):
+        results = await mcp.read_resource("datasus://systems/SI-PNI/schema")
+        content = (
+            results[0].content
+            if hasattr(results[0], "content")
+            else str(results[0])
+        )
+        assert "IMUNO" in content
+        assert "DT_VACINA" in content
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_all_supported_schemas(self):
+        for sys_name in ["SIM", "SINASC", "SIH", "CNES", "SINAN", "SI-PNI"]:
+            results = await mcp.read_resource(
+                f"datasus://systems/{sys_name}/schema"
+            )
+            content = (
+                results[0].content
+                if hasattr(results[0], "content")
+                else str(results[0])
+            )
+            assert "| Field |" in content, (
+                f"{sys_name} schema missing table header"
+            )
+
+
+class TestPromptCompleteness:
+    """Verify prompts contain actionable guidance."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_mortality_prompt_references_tools(self):
+        result = await mcp.get_prompt("mortality_investigation", {})
+        text = result.messages[0].content.text
+        assert "query_mortality" in text
+        assert "lookup_icd10" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_maternal_prompt_references_tools(self):
+        result = await mcp.get_prompt("maternal_health_analysis", {})
+        text = result.messages[0].content.text
+        assert "query_births" in text
+        assert "query_mortality" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_hospital_prompt_references_tools(self):
+        result = await mcp.get_prompt("hospital_utilization_analysis", {})
+        text = result.messages[0].content.text
+        assert "query_hospitalizations" in text
+        assert "search_facilities" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_facility_prompt_references_tools(self):
+        result = await mcp.get_prompt("facility_assessment", {})
+        text = result.messages[0].content.text
+        assert "search_facilities" in text
+        assert "lookup_municipality" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_disease_prompt_references_tools(self):
+        result = await mcp.get_prompt("disease_surveillance", {})
+        text = result.messages[0].content.text
+        assert "query_diseases" in text
+        assert "DENG" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_vaccination_prompt_references_tools(self):
+        result = await mcp.get_prompt("vaccination_coverage", {})
+        text = result.messages[0].content.text
+        assert "query_vaccinations" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_regional_prompt_references_tools(self):
+        result = await mcp.get_prompt("regional_comparison", {})
+        text = result.messages[0].content.text
+        assert "compare_indicators" in text
+
+    @pytest.mark.asyncio
+    @pytest.mark.eval
+    async def test_all_prompts_have_steps(self):
+        prompt_names = [
+            ("epidemiological_analysis", {"topic": "test"}),
+            ("mortality_investigation", {}),
+            ("maternal_health_analysis", {}),
+            ("hospital_utilization_analysis", {}),
+            ("facility_assessment", {}),
+            ("disease_surveillance", {}),
+            ("vaccination_coverage", {}),
+            ("regional_comparison", {}),
+        ]
+        for name, args in prompt_names:
+            result = await mcp.get_prompt(name, args)
+            text = result.messages[0].content.text
+            assert "Steps:" in text, (
+                f"Prompt '{name}' missing Steps section"
+            )

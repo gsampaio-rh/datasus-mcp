@@ -44,8 +44,12 @@ def query_mortality(
 
     try:
         df = _client.download_data("SIM", state, year)
-    except (FileNotFoundError, Exception) as e:
-        return f"Error downloading data: {e}"
+    except FileNotFoundError as e:
+        return f"Data not found: {e}"
+    except ConnectionError as e:
+        return f"Connection error: {e}"
+    except Exception as e:
+        return f"Unexpected error downloading data: {e}"
 
     result = aggregate_mortality(df, query)
     return format_mortality_result(result)

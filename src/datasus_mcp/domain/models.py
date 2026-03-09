@@ -73,6 +73,55 @@ class BirthsQuery(BaseModel):
     limit: int = 20
 
 
+class HospitalizationQuery(BaseModel):
+    """Parameters for a hospital admissions query (SIH)."""
+
+    state: str
+    year: int
+    diagnosis_icd10: str | None = None
+    sex: str | None = None
+    limit: int = 20
+
+
+class FacilityQuery(BaseModel):
+    """Parameters for a health facility search (CNES)."""
+
+    state: str
+    year: int
+    facility_type: str | None = None
+    search_term: str | None = None
+    limit: int = 20
+
+
+class DiseaseQuery(BaseModel):
+    """Parameters for a notifiable disease query (SINAN)."""
+
+    state: str
+    year: int
+    disease: str
+    sex: str | None = None
+    classification: str | None = None
+    limit: int = 20
+
+
+class VaccinationQuery(BaseModel):
+    """Parameters for a vaccination coverage query (SI-PNI)."""
+
+    state: str
+    year: int
+    vaccine: str | None = None
+    sex: str | None = None
+    limit: int = 20
+
+
+class ComparisonQuery(BaseModel):
+    """Parameters for comparing health indicators across states."""
+
+    indicator: str
+    states: list[str]
+    year: int
+
+
 class QueryResult(BaseModel):
     """Aggregated result from a DATASUS query."""
 

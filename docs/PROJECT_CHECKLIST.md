@@ -44,16 +44,46 @@
 
 ## Sprint 2 — Hospitalizations & Facilities
 
-- [ ] Implement `query_hospitalizations` tool (SIH)
-- [ ] Implement `search_facilities` tool (CNES)
-- [ ] Add prompt templates
-- [ ] Performance optimization
-- [ ] Error handling hardening
+- [x] Add HospitalizationQuery, FacilityQuery domain models
+- [x] Implement aggregate_hospitalizations (group by diagnosis, costs, avg stay)
+- [x] Implement aggregate_facilities (group by type, search by name)
+- [x] Implement format_hospitalizations_result (markdown with cost/stay columns)
+- [x] Implement format_facilities_result (markdown with percentages)
+- [x] Add CNES facility type dictionary (35+ facility types)
+- [x] Add SIH and CNES data schemas
+- [x] Add PySUS group mapping for SIH and CNES
+- [x] Implement `query_hospitalizations` tool
+- [x] Implement `search_facilities` tool
+- [x] Add prompt templates (mortality, maternal health, hospital utilization, facility assessment)
+- [x] Harden error handling (consistent messages, ConnectionError, download retries)
+- [x] Unit tests for SIH/CNES aggregations and formatters
+- [x] Integration tests for hospitalization and facility tools
+- [x] Eval tests for query accuracy (SIH/CNES) and prompt completeness
+- [x] All 184 tests passing
+- [x] Update README and PROJECT_CHECKLIST
 
 ## Sprint 3 — Full Coverage & Polish
 
-- [ ] Implement `query_diseases` tool (SINAN)
-- [ ] Implement `query_vaccinations` tool (SI-PNI)
-- [ ] Implement `compare_indicators` tool
-- [ ] Add Streamable HTTP transport
-- [ ] Package for PyPI
+- [x] Add DiseaseQuery, VaccinationQuery, ComparisonQuery domain models
+- [x] Implement aggregate_diseases (SINAN: classification, outcomes)
+- [x] Implement aggregate_vaccinations (SI-PNI: by immunobiological)
+- [x] Implement build_comparison_row (cross-state indicator comparison)
+- [x] Implement format_diseases_result (markdown with outcomes)
+- [x] Implement format_vaccinations_result (markdown with percentages)
+- [x] Implement format_comparison_result (multi-state tables)
+- [x] Add SINAN disease dictionary and classification/evolution decoders
+- [x] Add SINAN and SI-PNI PySUS group mapping
+- [x] Extend download_data with optional group parameter (for SINAN)
+- [x] Add SI-PNI support to _get_pysus_db
+- [x] Implement `query_diseases` tool (SINAN)
+- [x] Implement `query_vaccinations` tool (SI-PNI)
+- [x] Implement `compare_indicators` tool
+- [x] Add SINAN and SI-PNI data schemas
+- [x] Add prompt templates (disease_surveillance, vaccination_coverage, regional_comparison)
+- [x] Add Streamable HTTP transport (--transport streamable-http CLI flag)
+- [x] Package for PyPI (LICENSE, classifiers, URLs, pyproject.toml)
+- [x] Unit tests for disease/vaccination/comparison aggregation and formatting
+- [x] Integration tests for disease, vaccination, and comparison tools
+- [x] Eval tests for query accuracy (SINAN, SI-PNI, comparison) and new prompts
+- [x] All 240 tests passing
+- [x] Update README and PROJECT_CHECKLIST

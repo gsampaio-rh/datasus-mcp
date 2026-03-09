@@ -15,6 +15,27 @@ from datasus_mcp.domain.models import (
     validate_year,
 )
 from datasus_mcp.infrastructure.datasus_client import DatasusClient
+from datasus_mcp.prompts.templates import (
+    disease_surveillance as _disease_surveillance,
+)
+from datasus_mcp.prompts.templates import (
+    facility_assessment as _facility_assessment,
+)
+from datasus_mcp.prompts.templates import (
+    hospital_utilization_analysis as _hospital_utilization,
+)
+from datasus_mcp.prompts.templates import (
+    maternal_health_analysis as _maternal_health,
+)
+from datasus_mcp.prompts.templates import (
+    mortality_investigation as _mortality_investigation,
+)
+from datasus_mcp.prompts.templates import (
+    regional_comparison as _regional_comparison,
+)
+from datasus_mcp.prompts.templates import (
+    vaccination_coverage as _vaccination_coverage,
+)
 from datasus_mcp.resources.schemas import (
     get_icd10_chapters as _get_icd10_chapters,
 )
@@ -22,6 +43,16 @@ from datasus_mcp.resources.schemas import (
     get_system_schema as _get_system_schema,
 )
 from datasus_mcp.tools.births import query_births as _query_births
+from datasus_mcp.tools.comparisons import (
+    compare_indicators as _compare_indicators,
+)
+from datasus_mcp.tools.diseases import query_diseases as _query_diseases
+from datasus_mcp.tools.facilities import (
+    search_facilities as _search_facilities,
+)
+from datasus_mcp.tools.hospitalizations import (
+    query_hospitalizations as _query_hospitalizations,
+)
 from datasus_mcp.tools.lookups import (
     lookup_icd10 as _lookup_icd10,
 )
@@ -29,6 +60,9 @@ from datasus_mcp.tools.lookups import (
     lookup_municipality as _lookup_municipality,
 )
 from datasus_mcp.tools.mortality import query_mortality as _query_mortality
+from datasus_mcp.tools.vaccinations import (
+    query_vaccinations as _query_vaccinations,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +71,9 @@ mcp = FastMCP(
     instructions=(
         "This server provides access to Brazilian public health data from DATASUS "
         "(Departamento de Informática do SUS). Use the available tools to query "
-        "mortality, births, look up ICD-10 codes and municipalities, and list "
-        "available data files. Resources provide system schemas and reference data."
+        "mortality, births, hospitalizations, health facilities, look up ICD-10 "
+        "codes and municipalities, and list available data files. Resources provide "
+        "system schemas and reference data. Prompts guide common analysis workflows."
     ),
 )
 
@@ -115,7 +150,9 @@ def list_available_data(
                 for f in files[:50]:
                     lines.append(f"- `{f.filename}` (group: {f.group})")
                 if len(files) > 50:
-                    lines.append(f"- ... and {len(files) - 50} more files")
+                    lines.append(
+                        f"- ... and {len(files) - 50} more files"
+                    )
         except Exception as e:
             lines.append(f"**Error listing files:** {e}")
 
@@ -167,6 +204,50 @@ def query_births(
 
 
 @mcp.tool()
+def query_hospitalizations(
+    state: str,
+    year: int,
+    diagnosis_icd10: str | None = None,
+    sex: str | None = None,
+    limit: int = 20,
+) -> str:
+    """Query hospital admission records from SIH (Hospital Information System).
+
+    Returns top diagnoses with admission counts, average stay, and costs.
+
+    Args:
+        state: 2-letter Brazilian state code (e.g. "SP", "RJ")
+        year: Year of data (e.g. 2021, 2022)
+        diagnosis_icd10: Optional ICD-10 prefix to filter (e.g. "I21")
+        sex: Optional sex filter — "M" for male, "F" for female
+        limit: Max number of results (default 20)
+    """
+    return _query_hospitalizations(state, year, diagnosis_icd10, sex, limit)
+
+
+@mcp.tool()
+def search_facilities(
+    state: str,
+    year: int,
+    facility_type: str | None = None,
+    search_term: str | None = None,
+    limit: int = 20,
+) -> str:
+    """Search health facilities from CNES (National Health Facility Registry).
+
+    Returns facility counts by type for a state and year.
+
+    Args:
+        state: 2-letter Brazilian state code (e.g. "SP", "RJ")
+        year: Year of data (e.g. 2021, 2022)
+        facility_type: Optional type filter (e.g. "Hospital", "UBS")
+        search_term: Optional facility name search (partial match)
+        limit: Max number of result categories (default 20)
+    """
+    return _search_facilities(state, year, facility_type, search_term, limit)
+
+
+@mcp.tool()
 def lookup_icd10(
     code: str | None = None,
     search_term: str | None = None,
@@ -200,6 +281,72 @@ def lookup_municipality(
         state: Optional 2-digit UF code to filter search results
     """
     return _lookup_municipality(code, search_term, state)
+
+
+@mcp.tool()
+def query_diseases(
+    state: str,
+    year: int,
+    disease: str,
+    sex: str | None = None,
+    classification: str | None = None,
+    limit: int = 20,
+) -> str:
+    """Query notifiable disease records from SINAN.
+
+    Returns case counts by classification and outcomes for diseases
+    like Dengue, Chikungunya, Zika, Malaria, Tuberculosis, and others.
+
+    Args:
+        state: 2-letter Brazilian state code (e.g. "SP", "RJ")
+        year: Year of data (e.g. 2021, 2022)
+        disease: Disease code (DENG, CHIK, ZIKA, MALA, TUBE, HANS, ANIM)
+        sex: Optional sex filter — "M" for male, "F" for female
+        classification: Optional classification code to filter
+        limit: Max number of results (default 20)
+    """
+    return _query_diseases(state, year, disease, sex, classification, limit)
+
+
+@mcp.tool()
+def query_vaccinations(
+    state: str,
+    year: int,
+    vaccine: str | None = None,
+    sex: str | None = None,
+    limit: int = 20,
+) -> str:
+    """Query vaccination records from SI-PNI.
+
+    Returns vaccination counts by immunobiological type.
+
+    Args:
+        state: 2-letter Brazilian state code (e.g. "SP", "RJ")
+        year: Year of data (e.g. 2021, 2022)
+        vaccine: Optional vaccine name to filter (partial match)
+        sex: Optional sex filter — "M" for male, "F" for female
+        limit: Max number of results (default 20)
+    """
+    return _query_vaccinations(state, year, vaccine, sex, limit)
+
+
+@mcp.tool()
+def compare_indicators(
+    indicator: str,
+    states: list[str],
+    year: int,
+) -> str:
+    """Compare a health indicator across multiple Brazilian states.
+
+    Downloads data for each state and returns a comparison table.
+
+    Args:
+        indicator: What to compare — "mortality", "births",
+            or "hospitalizations"
+        states: List of 2-letter state codes (e.g. ["SP", "RJ", "MG"])
+        year: Year of data (e.g. 2022)
+    """
+    return _compare_indicators(indicator, states, year)
 
 
 # ---------------------------------------------------------------------------
@@ -264,18 +411,78 @@ def get_icd10_chapters() -> str:
 def epidemiological_analysis(
     topic: str, region: str = "Brasil", period: str = "último ano"
 ) -> str:
-    """Guide an epidemiological analysis using DATASUS data."""
+    """Guide a general epidemiological analysis using DATASUS data."""
     return (
         f"Conduct an epidemiological analysis about '{topic}' "
         f"in {region} for the period: {period}.\n\n"
         "Steps:\n"
         "1. Use `list_available_data` to check which DATASUS systems have relevant data\n"
         "2. Use `query_mortality` or `query_births` to get the actual data\n"
-        "3. Use `lookup_icd10` to understand any ICD-10 codes in the results\n"
-        "4. Use `lookup_municipality` to decode municipality codes\n"
-        "5. Analyze trends, demographics, and geographic distribution\n"
-        "6. Present findings with context and caveats about data quality"
+        "3. Use `query_hospitalizations` for hospital admission patterns\n"
+        "4. Use `query_diseases` for notifiable disease surveillance (SINAN)\n"
+        "5. Use `query_vaccinations` for immunization data (SI-PNI)\n"
+        "6. Use `compare_indicators` for cross-state comparisons\n"
+        "7. Use `lookup_icd10` to understand any ICD-10 codes in the results\n"
+        "8. Use `lookup_municipality` to decode municipality codes\n"
+        "9. Analyze trends, demographics, and geographic distribution\n"
+        "10. Present findings with context and caveats about data quality"
     )
+
+
+@mcp.prompt()
+def mortality_investigation(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a mortality investigation using SIM data."""
+    return _mortality_investigation(region, period)
+
+
+@mcp.prompt()
+def maternal_health_analysis(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a maternal and neonatal health analysis."""
+    return _maternal_health(region, period)
+
+
+@mcp.prompt()
+def hospital_utilization_analysis(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a hospital utilization and cost analysis using SIH data."""
+    return _hospital_utilization(region, period)
+
+
+@mcp.prompt()
+def facility_assessment(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a health facility infrastructure assessment using CNES."""
+    return _facility_assessment(region, period)
+
+
+@mcp.prompt()
+def disease_surveillance(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a disease surveillance analysis using SINAN data."""
+    return _disease_surveillance(region, period)
+
+
+@mcp.prompt()
+def vaccination_coverage(
+    region: str = "Brasil", period: str = "último ano"
+) -> str:
+    """Guide a vaccination coverage analysis using SI-PNI data."""
+    return _vaccination_coverage(region, period)
+
+
+@mcp.prompt()
+def regional_comparison(
+    indicator: str = "mortality", period: str = "último ano"
+) -> str:
+    """Guide a multi-state health indicator comparison."""
+    return _regional_comparison(indicator, period)
 
 
 # ---------------------------------------------------------------------------
@@ -284,6 +491,38 @@ def epidemiological_analysis(
 
 
 def main():
-    """Run the DATASUS MCP server with stdio transport."""
+    """Run the DATASUS MCP server."""
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="DATASUS MCP Server"
+    )
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "streamable-http"],
+        default="stdio",
+        help="Transport protocol (default: stdio)",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host for HTTP transport (default: 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port for HTTP transport (default: 8000)",
+    )
+    args = parser.parse_args()
+
     logging.basicConfig(level=logging.INFO)
-    mcp.run(transport="stdio")
+
+    if args.transport == "streamable-http":
+        mcp.run(
+            transport="streamable-http",
+            host=args.host,
+            port=args.port,
+        )
+    else:
+        mcp.run(transport="stdio")
